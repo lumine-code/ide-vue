@@ -49,8 +49,8 @@
     }
   },
   "dependencies": {
-    "@vue/language-server": "3.3.14",
-    "@vue/typescript-plugin": "3.3.14",
+    "@vue/language-server": "3.4.0",
+    "@vue/typescript-plugin": "3.4.0",
     "typescript-native-bridge": "6.0.3-bridge.19.tsgo.7.0.2"
   },
   "devDependencies": {
