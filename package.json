@@ -49,9 +49,9 @@
     }
   },
   "dependencies": {
-    "@vue/language-server": "3.4.2",
-    "@vue/typescript-plugin": "3.4.2",
-    "typescript-native-bridge": "6.0.3-bridge.19.tsgo.7.0.2"
+    "@vue/language-server": "3.4.3",
+    "@vue/typescript-plugin": "3.4.3",
+    "typescript-native-bridge": "6.0.3-bridge.23.tsgo.7.0.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
