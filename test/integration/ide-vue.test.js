@@ -102,19 +102,16 @@ describe("ide-vue server resolution", () => {
       api,
       signal,
     });
-    assert.deepEqual(
-      api.npmInstallPackage.mock.calls.map((call) => call.arguments),
+    assert.deepEqual(globalThis.callArgs(api.npmInstallPackage), [
       [
-        [
-          "typescript-native-bridge",
-          dependencies["typescript-native-bridge"],
-          specDirectory,
-          { signal },
-        ],
-        ["@vue/typescript-plugin", "3.3.13", specDirectory, { signal }],
-        ["@vue/language-server", "3.3.13", specDirectory, { signal }],
+        "typescript-native-bridge",
+        dependencies["typescript-native-bridge"],
+        specDirectory,
+        { signal },
       ],
-    );
+      ["@vue/typescript-plugin", "3.3.13", specDirectory, { signal }],
+      ["@vue/language-server", "3.3.13", specDirectory, { signal }],
+    ]);
     assert.equal(result.version, "3.3.13");
   });
 
@@ -169,10 +166,9 @@ describe("ide-vue TypeScript bridge primitives", () => {
     bridge.ensureOpen("suspended.vue", "previous source");
     bridge.write.mock.resetCalls();
     await bridge.request("_vue:getComponentNames", ["suspended.vue"]);
-    assert.deepEqual(
-      bridge.write.mock.calls.map((call) => call.arguments),
-      [["close", { file: "suspended.vue" }, false]],
-    );
+    assert.deepEqual(globalThis.callArgs(bridge.write), [
+      ["close", { file: "suspended.vue" }, false],
+    ]);
     assert.equal(bridge.openFiles.size, 0);
   });
 
@@ -303,10 +299,7 @@ describe("ide-vue TypeScript bridge primitives", () => {
     forceStop();
     await first;
     assert.equal(child.kill.mock.callCount(), 1);
-    assert.deepEqual(
-      timers.clearTimeout.mock.calls.map((call) => call.arguments),
-      [[timer]],
-    );
+    assert.deepEqual(globalThis.callArgs(timers.clearTimeout), [[timer]]);
     await assert.rejects(bridge.request("_vue:projectInfo", {}), {
       message: "Vue tsserver bridge is stopped",
     });
@@ -446,15 +439,13 @@ describe("ide-vue adapter", () => {
       [[17, "_vue:getComponentNames", ["App.vue"]]],
       { session },
     );
-    assert.deepEqual(
-      TsServerBridge.prototype.request.mock.calls.map((call) => call.arguments),
-      [["_vue:getComponentNames", ["App.vue"]]],
-    );
+    assert.deepEqual(globalThis.callArgs(TsServerBridge.prototype.request), [
+      ["_vue:getComponentNames", ["App.vue"]],
+    ]);
     assert.equal(bridgeTsdk, session.launch.tsdk);
-    assert.deepEqual(
-      session.notify.mock.calls.map((call) => call.arguments),
-      [["tsserver/response", [17, ["ChildCard"]]]],
-    );
+    assert.deepEqual(globalThis.callArgs(session.notify), [
+      ["tsserver/response", [17, ["ChildCard"]]],
+    ]);
     await adapter.handleServerNotification("window/logMessage", {}, { session });
     assert.equal(session.notify.mock.callCount(), 1);
     lumine.config.unset("ide-vue.tsdk");
@@ -477,13 +468,10 @@ describe("ide-vue adapter", () => {
     await adapter.handleServerNotification("tsserver/request", [2, "second", { file: "App.vue" }], {
       session,
     });
-    assert.deepEqual(
-      session.notify.mock.calls.map((call) => call.arguments),
-      [
-        ["tsserver/response", [1, null]],
-        ["tsserver/response", [2, null]],
-      ],
-    );
+    assert.deepEqual(globalThis.callArgs(session.notify), [
+      ["tsserver/response", [1, null]],
+      ["tsserver/response", [2, null]],
+    ]);
     assert.equal(lumine.notifications.addError.mock.callCount(), 1);
     const options = lumine.notifications.addError.mock.calls[0].arguments[1];
     assert.equal(options.detail, "bridge exploded");
@@ -515,10 +503,7 @@ describe("ide-vue adapter", () => {
       { session },
     );
     changeSession({ session, state: "stopped" });
-    assert.deepEqual(
-      TsServerBridge.prototype.stop.mock.calls.map((call) => call.arguments),
-      [[]],
-    );
+    assert.deepEqual(globalThis.callArgs(TsServerBridge.prototype.stop), [[]]);
   });
 
   it("does not create a companion process for a session that is stopping", async (t) => {
@@ -694,10 +679,7 @@ describe("ide-vue shared server resolution", () => {
     await assert.rejects(resolveWithContext(context, ""), {
       message: "The managed installation is corrupt.",
     });
-    assert.deepEqual(
-      getManagedServer.mock.calls.map((call) => call.arguments),
-      [[]],
-    );
+    assert.deepEqual(globalThis.callArgs(getManagedServer), [[]]);
   });
 
   it("preserves an unavailable selection as null", async () => {

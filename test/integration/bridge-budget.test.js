@@ -44,11 +44,7 @@ describe("Vue bridge document and transport budgets", () => {
       message: /synchronization budget/,
     });
     assert.equal(bridge.openFiles.size, 0);
-    assert.ok(
-      bridge.write.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, ["close", { file: "sibling.ts" }, false]),
-      ),
-    );
+    globalThis.assertCalledWith(bridge.write, "close", { file: "sibling.ts" }, false);
     source = "after";
     await bridge.request("query", { file: "sibling.ts" });
     assert.equal(bridge.openFiles.get("sibling.ts"), "after");
@@ -128,20 +124,12 @@ describe("Vue bridge document and transport budgets", () => {
       first.destroy();
       assert.equal(bridge.openFiles.has(file), true);
       second.getBuffer().setPath(renamed);
-      assert.ok(
-        write.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, ["close", { file }, false]),
-        ),
-      );
+      globalThis.assertCalledWith(write, "close", { file }, false);
       assert.equal(bridge.openFiles.has(file), false);
       await request(renamed);
       assert.equal(bridge.openFiles.get(renamed), "content");
       second.destroy();
-      assert.ok(
-        write.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, ["close", { file: renamed }, false]),
-        ),
-      );
+      globalThis.assertCalledWith(write, "close", { file: renamed }, false);
       assert.equal(bridge.retainedUnits, 0);
     } finally {
       subscription.dispose();
@@ -207,7 +195,7 @@ describe("Vue bridge document and transport budgets", () => {
     assert.deepEqual(results, ["result", "result"]);
     assert.equal(read.mock.callCount(), 1);
     assert.deepEqual(
-      write.mock.calls.map((call) => call.arguments).map(([command]) => command),
+      globalThis.callArgs(write).map(([command]) => command),
       ["open", "first", "second", "close"],
     );
     assert.equal(bridge.openFiles.size, 0);
@@ -259,7 +247,7 @@ describe("Vue bridge document and transport budgets", () => {
     bridge.ensureOpen("sibling.ts", "prior");
     bridge.receive(Buffer.from(`Content-Length: ${Budget.FRAME_LIMIT + 1}\r\n\r\n`));
     assert.notEqual(reject.mock.callCount(), 0);
-    assert.ok(child.kill.mock.calls.some((call) => isDeepStrictEqual(call.arguments, ["SIGKILL"])));
+    globalThis.assertCalledWith(child.kill, "SIGKILL");
     assert.equal(bridge.buffer.length, 0);
     assert.equal(bridge.openFiles.size, 0);
     assert.equal(bridge.pending.size, 0);
@@ -273,10 +261,7 @@ describe("Vue bridge document and transport budgets", () => {
     const frame = Buffer.from(`Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`);
     for (let offset = 0; offset < frame.length; offset += 7)
       bridge.receive(frame.subarray(offset, offset + 7));
-    assert.deepEqual(
-      resolve.mock.calls.map((call) => call.arguments),
-      [["ą😀"]],
-    );
+    assert.deepEqual(globalThis.callArgs(resolve), [["ą😀"]]);
     bridge.receive(Buffer.alloc(8193, 65));
     assert.equal(bridge.buffer.length, 0);
   });
