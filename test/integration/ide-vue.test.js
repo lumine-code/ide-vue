@@ -4,7 +4,7 @@ const { isDeepStrictEqual } = require("node:util");
 const specDirectory = require("node:path").resolve(__dirname, "../../spec");
 const { serverContext } = require("../../spec/helpers/server-context");
 const childProcess = require("child_process");
-const { EventEmitter } = require("events");
+const { EventEmitter, once } = require("node:events");
 const fs = require("fs");
 const path = require("path");
 let main = require("../../lib/main");
@@ -230,11 +230,39 @@ describe("ide-vue TypeScript bridge primitives", () => {
     }
   });
 
+  it("flushes the exit request and closes stdin for a bridge waiting for EOF", async (t) => {
+    const child = childProcess.spawn(
+      process.execPath,
+      [
+        "-e",
+        `
+        let input = "";
+        process.stdin.on("data", chunk => input += chunk);
+        process.stdin.on("end", () => {
+          process.exit(JSON.parse(input).command === "exit" ? 0 : 1);
+        });
+        process.stderr.write("ready");
+      `,
+      ],
+      { env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" }, windowsHide: true },
+    );
+    t.after(() => {
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+    });
+    await once(child.stderr, "data");
+    t.mock.method(childProcess, "spawn", () => child);
+    const bridge = new TsServerBridge({ rootPath: specDirectory, tsdk: bundledTsdk() });
+    bridge.start();
+    await bridge.stop();
+    assert.equal(child.signalCode, null);
+    assert.equal(child.exitCode, 0);
+  });
+
   it("coalesces stop, rejects pending requests and kills an unresponsive process", async (t) => {
     const child = new EventEmitter();
     child.stdout = new EventEmitter();
     child.stderr = new EventEmitter();
-    child.stdin = Object.assign(new EventEmitter(), { write: mock.fn() });
+    child.stdin = Object.assign(new EventEmitter(), { write: mock.fn(), end: mock.fn() });
     child.kill = mock.fn((signal) => {
       assert.equal(signal, "SIGKILL");
       queueMicrotask(() => child.emit("exit", null, signal));
@@ -269,7 +297,8 @@ describe("ide-vue TypeScript bridge primitives", () => {
     const spawnArgs = childProcess.spawn.mock.calls.at(-1).arguments[1];
     assert.equal(spawnArgs[spawnArgs.indexOf("--pluginProbeLocations") + 1], managedProbe);
     await rejected;
-    assert.equal(JSON.parse(child.stdin.write.mock.calls.at(-1).arguments[0]).command, "exit");
+    assert.equal(child.stdin.end.mock.callCount(), 1);
+    assert.equal(JSON.parse(child.stdin.end.mock.calls[0].arguments[0]).command, "exit");
     assert.equal(timer.unref.mock.callCount(), 1);
     forceStop();
     await first;
@@ -287,7 +316,7 @@ describe("ide-vue TypeScript bridge primitives", () => {
     const child = new EventEmitter();
     child.stdout = new EventEmitter();
     child.stderr = new EventEmitter();
-    child.stdin = Object.assign(new EventEmitter(), { write() {} });
+    child.stdin = Object.assign(new EventEmitter(), { write() {}, end() {} });
     child.kill = mock.fn(() => false);
     t.mock.method(childProcess, "spawn", () => child);
     let forceStop;
