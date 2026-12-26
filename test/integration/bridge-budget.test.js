@@ -100,10 +100,7 @@ describe("Vue bridge document and transport budgets", () => {
       t.mock.method(
         editor,
         "getGrammar",
-        (
-          (value) => () =>
-            value
-        )({ scopeName: "text.html.vue" }),
+        globalThis.mockResult.value({ scopeName: "text.html.vue" }),
       );
     let adapter, bridge;
     const write = t.mock.method(TsServerBridge.prototype, "write", function () {
