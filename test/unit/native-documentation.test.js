@@ -1,4 +1,6 @@
-const { guardCompletionDocumentation } = require("../lib/native-documentation");
+const { describe, it, mock } = require("node:test");
+const assert = require("node:assert/strict");
+const { guardCompletionDocumentation } = require("../../lib/native-documentation");
 
 describe("native Vue completion documentation", () => {
   const serviceFor = (symbol) => ({
@@ -14,9 +16,9 @@ describe("native Vue completion documentation", () => {
     };
     const service = serviceFor(symbol);
     guardCompletionDocumentation(service);
-    expect(service.getCompletionsAtPosition().entries[0].symbol).toBe(symbol);
-    expect(symbol.getDocumentationComment()).toBe(documentation);
-    expect(symbol.getJsDocTags()).toBe(tags);
+    assert.equal(service.getCompletionsAtPosition().entries[0].symbol, symbol);
+    assert.equal(symbol.getDocumentationComment(), documentation);
+    assert.equal(symbol.getJsDocTags(), tags);
   });
 
   it("uses the current native checker for released-snapshot documentation and tags", () => {
@@ -29,15 +31,21 @@ describe("native Vue completion documentation", () => {
     service.getCompletionsAtPosition();
     const tags = [{ name: "deprecated", text: "Use another prop." }];
     const checker = {
-      getDocumentationCommentOfSymbol: jasmine.createSpy("docs").and.returnValue("Current docs."),
-      getJsDocTagsOfSymbol: jasmine.createSpy("tags").and.returnValue(tags),
+      getDocumentationCommentOfSymbol: mock.fn(() => "Current docs."),
+      getJsDocTagsOfSymbol: mock.fn(() => tags),
     };
-    expect(symbol.getDocumentationComment(checker)).toEqual([
+    assert.deepEqual(symbol.getDocumentationComment(checker), [
       { kind: "text", text: "Current docs." },
     ]);
-    expect(symbol.getJsDocTags(checker)).toBe(tags);
-    expect(checker.getDocumentationCommentOfSymbol).toHaveBeenCalledOnceWith(symbol);
-    expect(checker.getJsDocTagsOfSymbol).toHaveBeenCalledOnceWith(symbol);
+    assert.equal(symbol.getJsDocTags(checker), tags);
+    assert.deepEqual(
+      checker.getDocumentationCommentOfSymbol.mock.calls.map((call) => call.arguments),
+      [[symbol]],
+    );
+    assert.deepEqual(
+      checker.getJsDocTagsOfSymbol.mock.calls.map((call) => call.arguments),
+      [[symbol]],
+    );
   });
 
   it("propagates unrelated failures and an unavailable current checker", () => {
@@ -50,7 +58,8 @@ describe("native Vue completion documentation", () => {
     const service = serviceFor(symbol);
     guardCompletionDocumentation(service);
     service.getCompletionsAtPosition();
-    expect(() => symbol.getDocumentationComment({ getDocumentationCommentOfSymbol() {} })).toThrow(
+    assert.throws(
+      () => symbol.getDocumentationComment({ getDocumentationCommentOfSymbol() {} }),
       error,
     );
     const expired = new Error("api: client error: snapshot 2 not found");
@@ -62,6 +71,6 @@ describe("native Vue completion documentation", () => {
     const other = serviceFor(stale);
     guardCompletionDocumentation(other);
     other.getCompletionsAtPosition();
-    expect(() => stale.getDocumentationComment({})).toThrow(expired);
+    assert.throws(() => stale.getDocumentationComment({}), expired);
   });
 });
